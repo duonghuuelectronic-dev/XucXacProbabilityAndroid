@@ -1,100 +1,90 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xúc Xắc Xác Suất</title>
+<title>Khám phá xác suất xúc xắc</title>
 <style>
-body {
-font-family: Arial, sans-serif;
-background: #101827;
-color: white;
-text-align: center;
-padding: 20px;
-}
-.box {
-background: #1e293b;
-padding: 20px;
-border-radius: 15px;
-margin: 15px 0;
-}
-.dice {
-font-size: 65px;
-margin: 15px;
-}
-button, select {
-padding: 13px;
-border-radius: 9px;
-border: none;
-margin: 6px;
-font-size: 16px;
-}
-button {
-background: #16a34a;
-color: white;
-}
+:root{color-scheme:dark;--bg:#101827;--panel:#1b2940;--muted:#aab8cc;--accent:#79c0ff;--line:#34445e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:850px;margin:auto;padding:22px 16px 40px}h1{font-size:1.65rem;margin:0 0 8px}
+p{line-height:1.55;color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{font:inherit;border-radius:10px;padding:11px 14px;border:1px solid var(--line);background:#263a58;color:white}
+button.primary{background:#1769aa;border-color:#1769aa}button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#142238;border-radius:12px;padding:12px}.stat strong{display:block;font-size:1.3rem}.stat small{color:var(--muted)}
+.chart{display:grid;gap:8px;margin-top:14px}.barrow{display:grid;grid-template-columns:34px 1fr 95px;gap:8px;align-items:center;font-size:.9rem}
+.track{height:16px;background:#101827;border-radius:99px;overflow:hidden}.bar{height:100%;background:var(--accent);border-radius:99px;width:0}
+.note{font-size:.9rem;border-left:3px solid var(--accent);padding-left:12px;color:var(--muted)}
+footer{font-size:.82rem;color:var(--muted);margin-top:20px}
+@media(max-width:520px){.stats{grid-template-columns:1fr}.barrow{grid-template-columns:28px 1fr 78px}}
 </style>
 </head>
-<body>
-
-<h2>🎲 XÚC XẮC XÁC SUẤT</h2>
-
-<div class="box">
-<div id="dice" class="dice">⚀ ⚀ ⚀</div>
-<h3 id="total">Tổng: 3</h3>
-<button onclick="roll()">Tung xúc xắc</button>
+<body><main>
+<h1>Khám phá xác suất xúc xắc</h1>
+<p>Công cụ học xác suất bằng cách mô phỏng ba viên xúc xắc sáu mặt. Đây là mô phỏng toán học độc lập, không kết nối trò chơi hay máy chủ bên ngoài.</p>
+<section class="panel">
+<div class="controls">
+<label for="n">Số lượt mô phỏng:</label>
+<select id="n"><option value="100">100 lượt</option><option value="1000" selected>1.000 lượt</option><option value="10000">10.000 lượt</option></select>
+<button class="primary" id="run">Chạy mô phỏng</button>
+<button id="reset">Đặt lại</button>
 </div>
-
-<div class="box">
-<p>Số lần mô phỏng</p>
-<select id="count">
-<option value="100">100 lần</option>
-<option value="1000">1.000 lần</option>
-<option value="10000">10.000 lần</option>
-</select>
-<button onclick="simulate()">Chạy mô phỏng</button>
-<h3 id="result">Chưa có dữ liệu</h3>
+<p class="note">Mỗi lượt gieo ba viên xúc xắc công bằng, độc lập. Mô phỏng không dự báo lần gieo kế tiếp.</p>
+</section>
+<section class="panel">
+<h2>Kết quả mô phỏng</h2>
+<div class="stats">
+<div class="stat"><small>Tổng số lượt</small><strong id="total">0</strong></div>
+<div class="stat"><small>Tổng điểm trung bình</small><strong id="mean">—</strong></div>
+<div class="stat"><small>Tổng điểm xuất hiện nhiều nhất</small><strong id="mode">—</strong></div>
 </div>
-
+<div class="chart" id="chart" aria-live="polite"></div>
+</section>
+<section class="panel">
+<h2>Xác suất lý thuyết</h2>
+<p>Với ba viên xúc xắc sáu mặt, tổng điểm có thể từ 3 đến 18. Các tổng ở giữa có nhiều tổ hợp tạo thành hơn các tổng ở hai đầu.</p>
+<div class="chart" id="theory"></div>
+<p class="note">Khi số lượt mô phỏng tăng, tần suất thực nghiệm thường có xu hướng gần xác suất lý thuyết hơn, nhưng không nhất thiết trùng khớp hoàn toàn.</p>
+</section>
+<footer>Chỉ phục vụ học tập về xác suất và thống kê. Không có đặt cược, dự đoán kết quả thật hoặc kết nối với HITCLUB.</footer>
+</main>
 <script>
-const faces = ["⚀","⚁","⚂","⚃","⚄","⚅"];
-
-function roll() {
-let a = Math.floor(Math.random()*6)+1;
-let b = Math.floor(Math.random()*6)+1;
-let c = Math.floor(Math.random()*6)+1;
-
-document.getElementById("dice").innerText =
-faces[a-1]+" "+faces[b-1]+" "+faces[c-1];
-
-document.getElementById("total").innerText =
-"Tổng: "+(a+b+c);
+const sums=Array.from({length:16},(_,i)=>i+3);
+const ways={3:1,4:3,5:6,6:10,7:15,8:21,9:25,10:27,11:27,12:25,13:21,14:15,15:10,16:6,17:3,18:1};
+const $=id=>document.getElementById(id);
+function rows(target,values,max,format){
+  $(target).innerHTML='';
+  sums.forEach(s=>{
+    const v=values[s]||0, pct=max?100*v/max:0;
+    const row=document.createElement('div');row.className='barrow';
+    const label=document.createElement('span');label.textContent=s;
+    const track=document.createElement('div');track.className='track';
+    const bar=document.createElement('div');bar.className='bar';bar.style.width=pct+'%';track.append(bar);
+    const value=document.createElement('span');value.textContent=format(v);
+    row.append(label,track,value);$(target).append(row);
+  });
 }
-
-function simulate() {
-let n = Number(document.getElementById("count").value);
-let results = {};
-
-for(let i=3;i<=18;i++) results[i]=0;
-
-for(let i=0;i<n;i++) {
-let sum =
-Math.floor(Math.random()*6)+1+
-Math.floor(Math.random()*6)+1+
-Math.floor(Math.random()*6)+1;
-results[sum]++;
+const theory={};sums.forEach(s=>theory[s]=ways[s]/216*100);
+rows('theory',theory,Math.max(...Object.values(theory)),v=>v.toFixed(2)+'%');
+function simulate(){
+  const n=Number($('n').value),counts={};sums.forEach(s=>counts[s]=0);
+  let total=0;
+  for(let i=0;i<n;i++){
+    const sum=1+Math.floor(Math.random()*6)+1+Math.floor(Math.random()*6)+1+Math.floor(Math.random()*6);
+    counts[sum]++;total+=sum;
+  }
+  const max=Math.max(...Object.values(counts));
+  const mode=sums.filter(s=>counts[s]===max).join(', ');
+  $('total').textContent=n.toLocaleString('vi-VN');
+  $('mean').textContent=(total/n).toFixed(3);
+  $('mode').textContent=mode;
+  rows('chart',Object.fromEntries(sums.map(s=>[s,counts[s]/n*100])),Math.max(...sums.map(s=>counts[s]/n*100)),v=>v.toFixed(1)+'%');
 }
-
-let output = "";
-for(let i=3;i<=18;i++) {
-output += i+": "+results[i]+" lần<br>";
-}
-
-document.getElementById("result").innerHTML = output;
-}
-</script>
-
-</body>
-</html>
-
-head -5 app/src/main/assets/index.html
+$('run').addEventListener('click',simulate);
+$('reset').addEventListener('click',()=>{
+  $('total').textContent='0';$('mean').textContent='—';$('mode').textContent='—';
+  rows('chart',{},1,()=> '0.0%');
+});
+simulate();
+</script></body></html>
